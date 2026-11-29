@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedFeed review</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#ffffff; --fg:#1c1917; --muted:#6b6560; --line:#e4e0d8;
+    --accent:#0f766e; --on-accent:#ffffff; --chip:#ece8df;
+    --guide:#1d4ed8; --guide-soft:#e6edff; --mech:#6d28d9; --mech-soft:#efe9ff;
+    --pearl:#a16207; --pearl-soft:#fbf0d5; --pharm:#be185d; --pharm-soft:#fde8f1;
+    --ok:#15803d; --bad:#b42318; --warn:#92400e; --warn-soft:#fdf3dc;
+    --serif:Georgia,"Times New Roman",serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#111413; --card:#1a1e1c; --fg:#ecebe6; --muted:#9aa09c; --line:#2b302d;
+      --accent:#3fc1ae; --on-accent:#06201c; --chip:#232826;
+      --guide:#93b4ff; --guide-soft:#172447; --mech:#c4b0ff; --mech-soft:#261a47;
+      --pearl:#f0c36a; --pearl-soft:#33270a; --pharm:#f58fb8; --pharm-soft:#3a1226;
+      --ok:#4ade80; --bad:#f97066; --warn:#fdb022; --warn-soft:#2d2006;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-text-size-adjust:100%}
+  .wrap{max-width:600px;margin:0 auto;min-height:100vh}
+  header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+  .title{display:flex;align-items:center;gap:10px;padding:12px 16px 6px}
+  .title h1{font-family:var(--serif);font-size:22px;margin:0;font-weight:700}
+  .title .logo{width:30px;height:30px;border-radius:8px;border:1px solid var(--line)}
+  .title .spacer{flex:1}
+  .iconbtn{border:0;background:transparent;color:var(--fg);padding:8px;border-radius:999px;cursor:pointer;font-size:14px}
+  .tabs{display:flex}
+  .tab{flex:1;text-align:center;padding:12px 4px 0;border:0;background:none;color:var(--muted);font-weight:600;font-size:15px;cursor:pointer}
+  .tab span{display:inline-block;padding-bottom:10px;border-bottom:4px solid transparent}
+  .tab[aria-selected=true]{color:var(--fg)}
+  .tab[aria-selected=true] span{border-color:var(--accent)}
+  .count{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:6px;background:var(--accent);color:var(--on-accent);font-size:12px;line-height:20px}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip-div{flex:none;width:1px;align-self:stretch;margin:4px 0;background:var(--line)}
+  .chip .n{opacity:.65;font-weight:600;margin-left:2px}
+  .chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
+  .chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+  .notice{margin:0 12px;padding:10px 12px;font-size:12.5px;color:var(--muted);border-radius:10px;background:var(--chip)}
+  article{margin:12px 12px 0;padding:16px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--topic,var(--accent));border-radius:14px}
+  .body{min-width:0;flex:1}
+  .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;color:var(--muted);font-size:14px}
+  .meta b{color:var(--topic,var(--fg));font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+  .report .meta b{color:var(--fg)}
+  .kind{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:6px}
+  .k-Guideline{color:var(--guide);background:var(--guide-soft)}
+  .k-Mechanism{color:var(--mech);background:var(--mech-soft)}
+  .k-new{color:var(--on-accent);background:var(--accent)}
+  .k-Pearl{color:var(--pearl);background:var(--pearl-soft)}
+  .k-Pharm{color:var(--pharm);background:var(--pharm-soft)}
+  .text{margin:8px 0 0;font-family:var(--serif);font-size:18px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+  .more{display:none;margin-top:14px;border-top:1px solid var(--line);padding-top:14px;font-size:14.5px}
+  article.open .more, article.review .more{display:block}
+  .more p{margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .ev{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+  .src{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .src a{color:var(--accent);text-decoration:underline;font-size:13.5px;overflow-wrap:anywhere}
+  .oa{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--ok);border:1px solid currentColor;border-radius:999px;padding:0 6px}
+  .warnbox{margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:12.5px}
+  .verified{margin-top:8px;font-size:12px;color:var(--muted)}
+  .actions{display:flex;justify-content:space-between;margin-top:14px;padding-top:10px;border-top:1px solid var(--line);margin-left:-8px}
+  .act{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--muted);font-size:13px;padding:6px 8px;border-radius:999px;cursor:pointer}
+  .act.on{color:var(--accent)}
+  .act svg{width:18px;height:18px}
+  .review-actions{display:flex;gap:8px;margin-top:12px}
+  .btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;font-size:14px;min-height:40px}
+  .btn:disabled{opacity:.5}
+  .btn.approve{background:var(--ok);color:#fff;flex:1}
+  .btn.primary{background:var(--accent);color:var(--on-accent)}
+  .btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+  .btn.reject{background:transparent;color:var(--bad);border:1px solid var(--line)}
+  .section{margin:0;padding:16px 16px 0;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .report{margin:12px 12px 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--warn-soft)}
+  .rmsg{margin:6px 0;font-size:15.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .rpost{margin:6px 0;font-size:13.5px;color:var(--muted);overflow-wrap:anywhere}
+  .empty{padding:40px 24px;text-align:center;color:var(--muted)}
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+  .sheet-bg.show{display:flex}
+  .sheet{background:var(--card);color:var(--fg);width:100%;max-width:600px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px 22px}
+  .sheet h2{margin:0 0 6px;font-size:18px}
+  .sheet p{margin:0 0 10px;color:var(--muted);font-size:14px}
+  .sheet label{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--muted);margin:10px 0 4px}
+  .pick2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .sheet textarea,.sheet input,.sheet select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);padding:10px;font:inherit}
+  .over{color:var(--bad)}
+  .row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+  .toast.show{opacity:1}
+  footer{padding:24px 16px 40px;color:var(--muted);font-size:12.5px;text-align:center}
+  #login{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+  #login[hidden]{display:none}
+  #loginForm{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+  #loginForm h2{margin:0 0 4px;font-family:Georgia,serif}
+  #loginForm p{margin:0 0 10px;color:var(--muted);font-size:14px}
+  #loginForm label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:10px 0 4px}
+  #loginForm input{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);padding:10px;font:inherit}
+  #loginForm .btn{width:100%;margin-top:14px}
+  #lgErr{color:#b42318;min-height:1.2em;margin:10px 0 0}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <form id="loginForm" autocomplete="on">
+    <h2>MedFeed review</h2>
+    <p>Sign in to review drafts.</p>
+    <label for="lgEmail">Email</label>
+    <input id="lgEmail" type="email" autocomplete="username" required>
+    <label for="lgPass">Password</label>
+    <input id="lgPass" type="password" autocomplete="current-password" required>
+    <p id="lgErr" role="alert"></p>
+    <button class="btn primary" id="lgGo">Sign in</button>
+  </form>
+</div>
+<div class="wrap">
+  <header>
+    <div class="title">
+      <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#f6f4ef"/><path d="M30 72V36L50 58.5L70 36V72" fill="none" stroke="#0f766e" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="29.5" r="5" fill="#b45309"/></svg>
+      <h1>MedFeed</h1>
+      <div class="spacer"></div>
+      <button class="iconbtn" id="signout" hidden>Sign out</button>
+      <button class="iconbtn" id="shuffle" aria-label="Shuffle feed">⤮ Shuffle</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="feed" aria-selected="true"><span>Feed</span></button>
+      <button class="tab" role="tab" data-tab="saved" aria-selected="false"><span>Saved</span></button>
+      <button class="tab" role="tab" data-tab="review" aria-selected="false"><span>Review</span><b class="count" id="reviewCount" hidden>0</b></button>
+    </div>
+  </header>
+  <div class="chips" id="chips"></div>
+  <p class="notice" id="notice"></p>
+  <main id="feed"><div class="empty">Loading…</div></main>
+  <footer id="foot"></footer>
+</div>
+
+<div class="sheet-bg" id="editBg">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <h2 id="editTitle">Edit post</h2>
+    <div class="pick2">
+      <div><label for="edTopic"><span>Topic</span></label><select id="edTopic"></select></div>
+      <div><label for="edKind"><span>Type</span></label><select id="edKind"></select></div>
+    </div>
+    <label for="edText"><span>Post</span><span id="edCount"></span></label>
+    <textarea id="edText" rows="5"></textarea>
+    <label for="edDetail"><span>Explanation</span></label>
+    <textarea id="edDetail" rows="10"></textarea>
+    <label for="edEvidence"><span>Evidence</span></label>
+    <input id="edEvidence">
+    <div class="row">
+      <button class="btn ghost" data-close>Cancel</button>
+      <button class="btn primary" id="edSave">Save edits</button>
+    </div>
+  </div>
+</div>
+<div class="sheet-bg" id="rejectBg">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rejTitle">
+    <h2 id="rejTitle">Reject this draft</h2>
+    <p>Optional: say what's wrong. Claude reads these notes before writing the next batch.</p>
+    <textarea id="rejNote" rows="4" placeholder="e.g. overstated, outdated, not clinically useful…"></textarea>
+    <div class="row">
+      <button class="btn ghost" data-close>Cancel</button>
+      <button class="btn reject" id="rejSend">Reject draft</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="application/json" id="demo-data">[]</script>
+<script>
+const TOPIC_COLORS = {"ID":"#0e7490","Pulm":"#0d9488","Heme":"#be123c","Renal":"#b45309","Pharm":"#7c3aed","Anesthesia":"#475569","Critical Care":"#b91c1c","Endo":"#15803d","Neuro":"#4338ca","Cards":"#dc2626","GI/Hep":"#92400e","Prevention":"#0369a1","Tox":"#6d28d9","Onc":"#9d174d","Rheum":"#0f766e","Derm":"#c2410c","OB/Gyn":"#be185d","Peds":"#1d4ed8","Psych":"#7e22ce","Immuno":"#047857","Micro":"#4d7c0f","Path":"#57534e"};
+const ABBR = t => ({"Critical Care":"ICU","Anesthesia":"Anes","Prevention":"Prev","GI/Hep":"GI","OB/Gyn":"OB","Immuno":"Imm","Micro":"Mic"}[t] || t.slice(0,4));
+const TOPIC_LIST = ["Anesthesia","Cards","Critical Care","Derm","Endo","GI/Hep","Heme","ID","Immuno","Micro","Neuro","OB/Gyn","Onc","Path","Peds","Pharm","Prevention","Psych","Pulm","Renal","Rheum","Tox"];
+// Fills a dropdown. A current value that isn't on the list (an older post) is kept as an extra option.
+function fillSelect(el, pairs, current){
+  if(current && !pairs.some(([v])=>v===current)) pairs = [[current,current], ...pairs];
+  el.replaceChildren(...pairs.map(([v,label])=>{const o=document.createElement("option"); o.value=v; o.textContent=label; o.selected=v===current; return o;}));
+}
+const KIND_TAB = {Guideline:"Guideline updates",Mechanism:"Mechanisms",Pearl:"Clinical pearls",Pharm:"Pharmacology"};
+const KIND_LABEL = {Guideline:"Guideline update",Mechanism:"Mechanism",Pearl:"Clinical pearl",Pharm:"Pharmacology"};
+const NOTICES = {
+  feed:"These are the posts you approved. Tap one for the explanation and sources. For education only; not a substitute for clinical judgment or the full guideline.",
+  saved:"Posts you bookmarked on this device.",
+  review:"Drafts written by Claude. Nothing reaches the feed until you approve it. Open the sources and check each claim before approving. Reports from app users appear at the top."
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = u => /^https:\/\//.test(u || "") ? u : "#";
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2000) }
+
+const local = {
+  get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d }catch(e){ return d } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch(e){} }
+};
+let saved = new Set(local.get("medfeed.saved", []));
+
+/* ---------- data ---------- */
+let drafts = [], published = [], reports = [];
+let loaded = {drafts:false, published:false}, loadError = "";
+let store = null;                       // {update(id, patch)}
+const rank = new Map();                 // stable shuffle key per post id
+const openIds = new Set();
+let tab = "feed", topic = null, busy = new Set(), editing = null, rejecting = null;
+
+function rankOf(id){ if(!rank.has(id)) rank.set(id, Math.random()); return rank.get(id) }
+
+function realStore(db){
+  const col = db.collection("posts");
+  const onErr = () => { loadError = "The posts can't be loaded right now."; render() };
+  col.where("status","==","draft").limit(500).onSnapshot(s=>{
+    drafts = s.docs.map(d=>({...d.data(), id:d.id})); loaded.drafts = true; loadError = ""; render();
+  }, onErr);
+  col.where("status","==","published").limit(1000).onSnapshot(s=>{
+    published = s.docs.map(d=>({...d.data(), id:d.id})); loaded.published = true; loadError = ""; render();
+  }, onErr);
+  db.collection("reports").where("status","==","open").limit(200).onSnapshot(s=>{
+    reports = s.docs.map(d=>({...d.data(), id:d.id})); render();
+  }, ()=>{});
+  return { update:(id, patch) => db.doc("posts/"+id).update(patch),
+           updateReport:(id, patch) => db.doc("reports/"+id).update(patch) };
+}
+function demoStore(rows){
+  const all = rows.map(r=>({status:"draft", ...r}));
+  const split = () => { drafts = all.filter(p=>p.status==="draft"); published = all.filter(p=>p.status==="published"); loaded = {drafts:true,published:true}; render() };
+  const pub = all[0]; if(pub){ pub.status = "published"; pub.publishedAt = pub.reviewedAt = new Date().toISOString();
+    reports = [{id:"demo-1", postId:pub.id, message:"Demo report: the 2026 guideline changed this threshold.", createdAt:new Date().toISOString(), status:"open"},
+               {id:"demo-2", postId:"gone-post", message:"Demo report for a post that no longer exists.", createdAt:new Date().toISOString(), status:"open"}] }
+  setTimeout(split, 0);
+  return { update: async (id, patch) => { Object.assign(all.find(p=>p.id===id), patch); split() },
+           updateReport: async (id, patch) => { reports = reports.filter(r=>r.id!==id); render() } };
+}
+
+/* ---------- render ---------- */
+const ICON = {
+  more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+  save:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+  saved:'<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>'
+};
+
+const isNew = p => (p.publishedAt||"").slice(0,10) >= new Date(Date.now() - 3*864e5).toISOString().slice(0,10);
+
+function currentList(){
+  let list;
+  if(tab==="review") list = drafts.slice().sort((a,b)=>(a.added||"").localeCompare(b.added||"") || a.id.localeCompare(b.id));
+  else{
+    list = published.slice().sort((a,b)=> (isNew(b)-isNew(a)) || rankOf(a.id)-rankOf(b.id));
+    if(tab==="saved") list = list.filter(p=>saved.has(p.id));
+  }
+  // "kind:Pearl" filters by post type; anything else is a topic.
+  return !topic ? list : topic.startsWith("kind:") ? list.filter(p=>p.kind===topic.slice(5)) : list.filter(p=>p.topic===topic);
+}
+
+function sourcesHtml(p){
+  const src = p.sources || [];
+  const hasOA = src.some(s=>s.oa===true);
+  return `<ul class="src">${src.map(s=>`<li><a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">↗ ${esc(s.label)}</a>${s.oa===true?'<span class="oa">Open access</span>':""}</li>`).join("")}</ul>` +
+    (tab==="review" && !hasOA ? `<div class="warnbox">No source on this draft is marked open access yet.</div>` : "");
+}
+
+function cardHtml(p){
+  const color = TOPIC_COLORS[p.topic] || "var(--accent)";
+  const isReview = tab==="review";
+  const dis = busy.has(p.id) ? "disabled" : "";
+  const len = (p.text||"").length;
+  return `<article data-id="${esc(p.id)}" style="--topic:${color}" class="${isReview?"review":""} ${openIds.has(p.id)?"open":""}">
+    <div class="body">
+      <div class="meta"><b>${esc(p.topic)}</b><span>·</span><span class="kind k-${esc(p.kind)}">${esc(KIND_LABEL[p.kind]||p.kind)}</span>${!isReview&&isNew(p)?'<span class="kind k-new">New</span>':""}${isReview&&p.edited?'<span>· edited by you</span>':""}</div>
+      ${isReview&&p.note?`<div class="warnbox">Note: ${esc(p.note)}</div>`:""}
+      <p class="text">${esc(p.text)}</p>
+      ${isReview&&len>280?`<div class="warnbox">Post is ${len} characters (limit 280).</div>`:""}
+      <div class="more">
+        <p>${esc(p.detail)}</p>
+        ${p.evidence?`<div class="ev">Evidence: ${esc(p.evidence)}</div>`:""}
+        ${sourcesHtml(p)}
+        <div class="verified">${isReview ? `Drafted ${esc(p.added||"")} · sources checked by Claude ${esc(p.verified||"")}` : `Reviewed and approved ${esc((p.reviewedAt||"").slice(0,10))}`}</div>
+      </div>
+      ${isReview ? `<div class="review-actions">
+          <button class="btn approve" data-act="approve" ${dis}>Approve</button>
+          <button class="btn ghost" data-act="edit" ${dis}>Edit</button>
+          <button class="btn reject" data-act="reject" ${dis}>Reject</button>
+        </div>` : `<div class="actions">
+          <button class="act" data-act="more">${ICON.more}<span>Read more</span></button>
+          <button class="act ${saved.has(p.id)?"on":""}" data-act="save">${saved.has(p.id)?ICON.saved:ICON.save}<span>${saved.has(p.id)?"Saved":"Save"}</span></button>
+          <button class="act" data-act="copy">${ICON.copy}<span>Copy</span></button>
+          <button class="act" data-act="unpublish" ${dis}>${ICON.back}<span>To review</span></button>
+        </div>`}
+    </div>
+  </article>`;
+}
+
+function reportHtml(r){
+  const p = find(r.postId);
+  const dis = busy.has("r:"+r.id) ? "disabled" : "";
+  const where = !p ? "This post is not currently published or awaiting review." : p.status==="published" ? "Currently published." : "Already back in Review as a draft.";
+  return `<div class="report" data-report="${esc(r.id)}">
+    <div class="meta"><b>Reader report</b><span>· ${esc((r.createdAt||"").slice(0,10))}</span></div>
+    <p class="rmsg">${esc(r.message)}</p>
+    ${p ? `<p class="rpost"><b>${esc(p.topic)}:</b> ${esc(p.text)}</p>` : ""}
+    <div class="verified">${where}</div>
+    <div class="review-actions">
+      ${p && p.status==="published" ? `<button class="btn primary" data-ract="pull" ${dis}>Unpublish and review</button>` : ""}
+      <button class="btn ghost" data-ract="dismiss" ${dis}>${p && p.status==="published" ? "Dismiss" : "Mark handled"}</button>
+    </div>
+  </div>`;
+}
+
+function render(){
+  const waiting = drafts.length + reports.length;
+  const rc = $("reviewCount"); rc.textContent = waiting; rc.hidden = !waiting;
+  $("notice").textContent = NOTICES[tab];
+  $("shuffle").hidden = tab==="review";
+  const pool = tab==="review" ? drafts : published;
+  const topics = [...new Set(pool.map(p=>p.topic).filter(Boolean))].sort();
+  const kinds = Object.keys(KIND_LABEL).filter(k=>pool.some(p=>p.kind===k));
+  const count = tab==="review" ? f=>` <span class="n">${pool.filter(f).length}</span>` : ()=>"";
+  if(topic && !topics.includes(topic) && !(topic.startsWith("kind:") && kinds.includes(topic.slice(5)))) topic = null;
+  $("chips").innerHTML = `<button class="chip" data-topic="" aria-pressed="${!topic}">All${count(()=>true)}</button>` +
+    kinds.map(k=>`<button class="chip" data-topic="kind:${esc(k)}" aria-pressed="${topic==="kind:"+k}">${esc(KIND_TAB[k])}${count(p=>p.kind===k)}</button>`).join("") +
+    (kinds.length && topics.length ? '<span class="chip-div"></span>' : "") +
+    topics.map(t=>`<button class="chip" data-topic="${esc(t)}" aria-pressed="${topic===t}">${esc(t)}</button>`).join("");
+  const feed = $("feed");
+  $("foot").textContent = `${published.length} published · ${drafts.length} awaiting review` + (reports.length ? ` · ${reports.length} reader reports` : "");
+  if(loadError){ feed.innerHTML = `<div class="empty">${esc(loadError)}</div>`; return }
+  if(!(tab==="review" ? loaded.drafts : loaded.published)){ feed.innerHTML = '<div class="empty">Loading…</div>'; return }
+  const list = currentList();
+  const reportsHtml = tab==="review" && reports.length && !topic
+    ? `<h2 class="section">Reader reports (${reports.length})</h2>` + reports.map(reportHtml).join("") + (list.length ? `<h2 class="section">Drafts (${list.length})</h2>` : "")
+    : "";
+  if(!list.length && reportsHtml){ feed.innerHTML = reportsHtml; return }
+  if(!list.length){
+    feed.innerHTML = `<div class="empty">${
+      tab==="review" ? "No drafts waiting. New drafts arrive with the next daily run." :
+      tab==="saved" ? "Nothing saved yet. Tap the bookmark on any post." :
+      drafts.length ? `No approved posts yet. ${drafts.length} drafts are waiting in Review.` : "No posts yet."}</div>`;
+  } else feed.innerHTML = reportsHtml + list.map(cardHtml).join("");
+}
+
+/* ---------- actions ---------- */
+async function write(id, patch, okMsg){
+  if(!store || busy.has(id)) return;
+  busy.add(id); render();
+  try{ await store.update(id, patch); if(okMsg) toast(okMsg) }
+  catch(e){ toast(e && /280 characters|not saved/.test(e.message) ? e.message : "Couldn't save. Try again.") }
+  finally{ busy.delete(id); render() }
+}
+const find = id => drafts.find(p=>p.id===id) || published.find(p=>p.id===id);
+
+async function reportAction(r, act){
+  const key = "r:"+r.id;
+  if(!store || busy.has(key)) return;
+  busy.add(key); render();
+  try{
+    const p = find(r.postId), now = new Date().toISOString();
+    if(act==="pull" && p && p.status==="published") await store.update(p.id, {status:"draft", unpublishedAt:now, note:"Reader report: "+String(r.message).slice(0,300)});
+    await store.updateReport(r.id, {status:"resolved", resolvedAt:now, resolution: act==="pull" ? "unpublished for review" : "dismissed"});
+    toast(act==="pull" ? "Post moved back to Review" : "Report closed");
+  }catch(e){ toast("Couldn't save. Try again.") }
+  finally{ busy.delete(key); render() }
+}
+
+$("feed").addEventListener("click", async e=>{
+  const rbtn = e.target.closest("[data-ract]");
+  if(rbtn){ const r = reports.find(x=>x.id===rbtn.closest("[data-report]").dataset.report); if(r) reportAction(r, rbtn.dataset.ract); return }
+  const art = e.target.closest("article"); if(!art || e.target.closest("a")) return;
+  const p = find(art.dataset.id); if(!p) return;
+  const btn = e.target.closest("[data-act]");
+  const act = btn ? btn.dataset.act : (tab==="review" ? null : "more");
+  if(act==="more"){ openIds.has(p.id) ? openIds.delete(p.id) : openIds.add(p.id); art.classList.toggle("open"); return }
+  if(act==="save"){ saved.has(p.id) ? saved.delete(p.id) : saved.add(p.id); local.set("medfeed.saved",[...saved]); render(); return }
+  if(act==="copy"){
+    const txt = `${p.text}\n\n${p.detail}\n\nSources:\n${(p.sources||[]).map(s=>`- ${s.label}: ${s.url}`).join("\n")}`;
+    try{ await navigator.clipboard.writeText(txt); toast("Copied") }catch(err){ toast("Copy not available here") }
+    return;
+  }
+  if(act==="approve"){
+    if((p.text||"").length > 280){ toast("Shorten the post to 280 characters first"); return }
+    const now = new Date().toISOString();
+    write(p.id, {status:"published", reviewedAt:now, publishedAt:now}, "Approved and published"); return;
+  }
+  if(act==="unpublish"){ write(p.id, {status:"draft", unpublishedAt:new Date().toISOString()}, "Moved back to Review"); return }
+  if(act==="edit"){
+    editing = p; fillSelect($("edTopic"), TOPIC_LIST.map(x=>[x,x]), p.topic); fillSelect($("edKind"), Object.entries(KIND_LABEL), p.kind);
+    $("edText").value = p.text||""; $("edDetail").value = p.detail||""; $("edEvidence").value = p.evidence||"";
+    countChars(); $("editBg").classList.add("show"); return;
+  }
+  if(act==="reject"){ rejecting = p; $("rejNote").value = ""; $("rejectBg").classList.add("show") }
+});
+
+function countChars(){ const n = $("edText").value.length; const c = $("edCount"); c.textContent = `${n}/280`; c.className = n>280 ? "over" : "" }
+$("edText").addEventListener("input", countChars);
+$("edSave").onclick = ()=>{
+  const p = editing; if(!p) return;
+  const patch = {topic:$("edTopic").value, kind:$("edKind").value, text:$("edText").value.trim(), detail:$("edDetail").value.trim(), evidence:$("edEvidence").value.trim(), edited:true};
+  $("editBg").classList.remove("show");
+  const wordsSame = patch.text===p.text && patch.detail===p.detail && patch.evidence===(p.evidence||"");
+  if(wordsSame && patch.topic===p.topic && patch.kind===p.kind) return;
+  if(wordsSame) delete patch.edited;   // re-filing alone doesn't count as rewording
+  write(p.id, patch, "Edits saved");
+};
+$("rejSend").onclick = ()=>{
+  const p = rejecting; if(!p) return;
+  $("rejectBg").classList.remove("show");
+  write(p.id, {status:"rejected", rejectNote:$("rejNote").value.trim(), reviewedAt:new Date().toISOString()}, "Draft rejected");
+};
+document.querySelectorAll(".sheet-bg").forEach(bg=>bg.addEventListener("click", e=>{
+  if(e.target===bg || e.target.closest("[data-close]")) bg.classList.remove("show");
+}));
+document.querySelector(".tabs").addEventListener("click", e=>{
+  const b = e.target.closest(".tab"); if(!b) return;
+  tab = b.dataset.tab; topic = null;
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t===b));
+  render(); window.scrollTo({top:0});
+});
+$("chips").addEventListener("click", e=>{
+  const c = e.target.closest(".chip"); if(!c) return;
+  topic = c.dataset.topic || null; render();
+});
+$("shuffle").onclick = ()=>{ rank.clear(); render(); window.scrollTo({top:0,behavior:"smooth"}) };
+
+/* ---------- start (review site: Supabase with a reviewer login) ---------- */
+const SB_URL = "https://xvptuxsdosvoqirrlmll.supabase.co", SB_KEY = "sb_publishable_CJYlSGpwNprGU5OFizcV9A_B3ulewK0", SESSION_KEY = "medfeed.review.session";
+const POST_MAP = {reviewedAt:"reviewed_at", publishedAt:"published_at", unpublishedAt:"unpublished_at", rejectNote:"reject_note"};
+const REPORT_MAP = {postId:"post_id", createdAt:"created_at", resolvedAt:"resolved_at"};
+const toDb = (o, map) => Object.fromEntries(Object.entries(o).map(([k,v])=>[map[k]||k, v]));
+const fromDb = (o, map) => { const back = Object.fromEntries(Object.entries(map).map(([a,b])=>[b,a])); return Object.fromEntries(Object.entries(o).map(([k,v])=>[back[k]||k, v ?? undefined])) };
+
+let session = null;
+try{ session = JSON.parse(localStorage.getItem(SESSION_KEY)) }catch(e){}
+function setSession(v){ session = v; if(v) localStorage.setItem(SESSION_KEY, JSON.stringify(v)); else localStorage.removeItem(SESSION_KEY) }
+
+async function auth(grant, body){
+  const r = await fetch(`${SB_URL}/auth/v1/token?grant_type=${grant}`, {method:"POST", headers:{apikey:SB_KEY, "Content-Type":"application/json"}, body:JSON.stringify(body)});
+  if(!r.ok) throw new Error(r.status===400 ? "Wrong email or password." : "Sign-in failed ("+r.status+").");
+  const j = await r.json();
+  setSession({access_token:j.access_token, refresh_token:j.refresh_token, expires_at:Date.now() + (j.expires_in||3600)*1000});
+}
+let refreshing = null;
+function refresh(){
+  if(!refreshing) refreshing = auth("refresh_token", {refresh_token:session.refresh_token}).finally(()=>{ refreshing = null });
+  return refreshing;
+}
+async function api(path, init={}, retry=true){
+  if(!session) throw new Error("signed-out");
+  if(session.expires_at - Date.now() < 60000){ try{ await refresh() }catch(e){ showLogin("Please sign in again."); throw new Error("signed-out") } }
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, {...init, headers:{apikey:SB_KEY, Authorization:"Bearer "+session.access_token, "Content-Type":"application/json", ...(init.headers||{})}});
+  if(r.status===401 && retry){ try{ await refresh() }catch(e){ showLogin("Please sign in again."); throw new Error("signed-out") } return api(path, init, false) }
+  if(!r.ok){ let m = ""; try{ m = (await r.json()).message||"" }catch(e){}
+    if(m.includes("posts_text_len_check")) m = "The post is over 280 characters. Edit it first.";
+    throw new Error(m || "The server returned "+r.status) }
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+
+function showLogin(msg){ setSession(null); $("lgErr").textContent = msg||""; $("login").hidden = false; $("signout").hidden = true; $("lgPass").value = "" }
+
+async function loadAll(){
+  try{
+    const [posts, reps] = await Promise.all([
+      api("posts?select=*&status=in.(draft,published)&order=id.asc&limit=3000"),
+      api("reports?select=*&status=eq.open&order=id.asc&limit=500")]);
+    const all = posts.map(p=>fromDb(p, POST_MAP));
+    drafts = all.filter(p=>p.status==="draft"); published = all.filter(p=>p.status==="published");
+    reports = reps.map(r=>({...fromDb(r, REPORT_MAP), id:String(r.id)}));
+    loaded = {drafts:true, published:true}; loadError = "";
+  }catch(e){ if(e.message!=="signed-out" && !loaded.drafts) loadError = "The posts can't be loaded right now. " + e.message }
+  render();
+}
+
+function supabaseStore(){
+  return {
+    update: async (id, patch) => {
+      const rows = await api("posts?id=eq."+encodeURIComponent(id), {method:"PATCH", headers:{Prefer:"return=representation"}, body:JSON.stringify(toDb(patch, POST_MAP))});
+      if(!rows || !rows.length) throw new Error("The change was not saved. This account may not be a reviewer.");
+      await loadAll();
+    },
+    updateReport: async (id, patch) => {
+      const rows = await api("reports?id=eq."+encodeURIComponent(id), {method:"PATCH", headers:{Prefer:"return=representation"}, body:JSON.stringify(toDb(patch, REPORT_MAP))});
+      if(!rows || !rows.length) throw new Error("The report was not updated.");
+      await loadAll();
+    }
+  };
+}
+
+async function enter(){
+  let ok = false;
+  try{ ok = (await api("rpc/is_reviewer", {method:"POST", body:"{}"})) === true }catch(e){ if(e.message==="signed-out") return; showLogin("Couldn't check this account. " + e.message); return }
+  if(!ok){ showLogin("This account is not set up as a MedFeed reviewer."); return }
+  $("login").hidden = true; $("signout").hidden = false;
+  store = supabaseStore();
+  await loadAll();
+}
+
+$("loginForm").addEventListener("submit", async e=>{
+  e.preventDefault(); $("lgErr").textContent = ""; $("lgGo").disabled = true;
+  try{ await auth("password", {email:$("lgEmail").value.trim(), password:$("lgPass").value}); $("lgPass").value = ""; await enter() }
+  catch(err){ $("lgErr").textContent = err.message }
+  finally{ $("lgGo").disabled = false }
+});
+$("signout").onclick = async ()=>{
+  try{ await fetch(`${SB_URL}/auth/v1/logout`, {method:"POST", headers:{apikey:SB_KEY, Authorization:"Bearer "+session.access_token}}) }catch(e){}
+  drafts = []; published = []; reports = []; loaded = {drafts:false, published:false}; showLogin("");
+};
+// Pick up new drafts and reader reports without a manual reload.
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && store && session) loadAll() });
+setInterval(()=>{ if(!document.hidden && store && session && !busy.size) loadAll() }, 60000);
+
+(async function init(){
+  render();
+  let demo = [];
+  try{ demo = JSON.parse($("demo-data").textContent) }catch(e){}
+  if(demo.length){ store = demoStore(demo); return }
+  if(session) await enter(); else showLogin("");
+})();
+</script>
+</body>
+</html>
